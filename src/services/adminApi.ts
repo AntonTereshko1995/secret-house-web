@@ -222,6 +222,7 @@ export interface AdminPromoDTO {
   applicableTariffs: number[] | null  // null = all tariffs
   isActive: boolean
   createdAt: string
+  assignedContact: string | null
 }
 
 export interface AdminPromoPayload {
@@ -232,6 +233,7 @@ export interface AdminPromoPayload {
   discountPercentage: number
   applicableTariffs: number[] | null
   isActive: boolean
+  assignedContact?: string | null
 }
 
 export const adminGetPromocodes = (status = 'all'): Promise<AdminPromoDTO[]> =>
