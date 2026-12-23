@@ -33,6 +33,7 @@ const BLANK_FORM: AdminPromoPayload = {
   discountPercentage: 10,
   applicableTariffs: null,
   isActive: true,
+  assignedContact: null,
 }
 
 function tariffLabel(value: number): string {
@@ -210,6 +211,24 @@ function PromoFormPanel({ form, isEditing, loading, error, onChange, onSave, onC
           <span className="text-zinc-300 text-sm">Активен</span>
         </label>
 
+        {/* Assigned contact (personal promo) */}
+        <div>
+          <label className="block text-zinc-500 text-xs uppercase tracking-wider mb-1.5">
+            Именной контакт <span className="normal-case text-zinc-600">(необязательно)</span>
+          </label>
+          <input
+            type="text"
+            value={form.assignedContact ?? ''}
+            onChange={e => onChange({ ...form, assignedContact: e.target.value.trim() || null })}
+            placeholder="@username или +375XXXXXXXXX"
+            className="w-full bg-black/60 border border-zinc-700 rounded-lg px-3 py-2.5 text-white text-sm
+              focus:outline-none focus:border-amber-500/60 placeholder-zinc-600"
+          />
+          <p className="text-zinc-600 text-xs mt-1">
+            Промокод покажется только этому гостю в «Мои бронирования». Оставьте пустым для публичного.
+          </p>
+        </div>
+
         {error && (
           <p className="text-red-400 text-sm">{error}</p>
         )}
@@ -295,6 +314,7 @@ export default function AdminPromocodesPage() {
       discountPercentage: promo.discountPercentage,
       applicableTariffs: promo.applicableTariffs,
       isActive: promo.isActive,
+      assignedContact: promo.assignedContact ?? null,
     })
     setSaveError(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -459,6 +479,9 @@ export default function AdminPromocodesPage() {
                   {p.applicableTariffs && p.applicableTariffs.length > 0
                     ? p.applicableTariffs.map(tariffLabel).join(', ')
                     : 'Все тарифы'}
+                  {p.assignedContact && (
+                    <span className="ml-2 text-amber-600">· 👤 {p.assignedContact}</span>
+                  )}
                 </p>
               </button>
             ))}
