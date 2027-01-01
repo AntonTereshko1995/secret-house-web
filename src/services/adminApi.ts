@@ -6,6 +6,7 @@
 
 import { getEnv } from '../utils/env'
 import type { BookedPeriodDTO } from './api'
+import type { GiftTariffType } from '../types/gift.types'
 
 const getApiBase = () => getEnv('VITE_API_URL').trim()
 
@@ -482,3 +483,76 @@ export const adminSetReviewPublished = (
   isPublished: boolean,
 ): Promise<AdminReviewDTO> =>
   adminFetch<AdminReviewDTO>('PATCH', `/api/admin/reviews/${reviewId}`, { isPublished })
+
+// ---------------------------------------------------------------------------
+// Gift certificates
+// ---------------------------------------------------------------------------
+
+export type AdminGiftStatus = 'unpaid' | 'active' | 'used' | 'expired'
+
+export interface AdminGiftServices {
+  hasSauna: boolean
+  hasSecretRoom: boolean
+  hasAdditionalBedroom: boolean
+  hasBathTub: boolean
+}
+
+export interface AdminGiftDTO extends AdminGiftServices {
+  id: number
+  code: string
+  status: AdminGiftStatus
+  buyerContact: string
+  tariff: GiftTariffType
+  price: number
+  dateExpired: string // "YYYY-MM-DD", last valid day
+  bookings: { bookingId: number; startDate: string; isCanceled: boolean }[]
+}
+
+export interface AdminGiftsPage {
+  items: AdminGiftDTO[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AdminGiftPayload extends AdminGiftServices {
+  buyerContact: string
+  tariff: GiftTariffType
+  price: number
+  dateExpired: string
+}
+
+export interface AdminGiftCreatePayload extends Omit<AdminGiftPayload, 'dateExpired'> {
+  dateExpired: string | null // null = default validity, set by the API
+  isPaid: boolean
+}
+
+export const adminGetGifts = (
+  status: AdminGiftStatus | 'all',
+  search: string,
+  page = 1,
+  pageSize = 50,
+): Promise<AdminGiftsPage> => {
+  const params = new URLSearchParams({
+    status,
+    search, // may contain "+": must be encoded
+    page: String(page),
+    page_size: String(pageSize),
+  })
+  return adminFetch<AdminGiftsPage>('GET', `/api/admin/gifts?${params}`)
+}
+
+export const adminCreateGift = (payload: AdminGiftCreatePayload): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('POST', '/api/admin/gifts', payload)
+
+export const adminUpdateGift = (id: number, payload: AdminGiftPayload): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('PATCH', `/api/admin/gifts/${id}`, payload)
+
+export const adminConfirmGift = (id: number): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('POST', `/api/admin/gifts/${id}/confirm`, {})
+
+export const adminSetGiftUsed = (id: number, isUsed: boolean): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('POST', `/api/admin/gifts/${id}/used`, { isUsed })
+
+export const adminDeleteGift = (id: number): Promise<{ giftId: number; message: string }> =>
+  adminFetch<{ giftId: number; message: string }>('DELETE', `/api/admin/gifts/${id}`)

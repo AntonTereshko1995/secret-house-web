@@ -14,7 +14,7 @@ export interface BookedPeriod {
 /**
  * Tariffs that always include sauna (forced true regardless of user selection).
  */
-const TARIFFS_WITH_SAUNA_INCLUDED: TariffType[] = [
+export const TARIFFS_WITH_SAUNA_INCLUDED: TariffType[] = [
   'incognito-daily',
   'incognito-12h',
   'incognito-work',
@@ -23,7 +23,7 @@ const TARIFFS_WITH_SAUNA_INCLUDED: TariffType[] = [
 /**
  * Tariffs that always include white bedroom, extra (green) bedroom and secret room.
  */
-const TARIFFS_WITH_ALL_ROOMS: TariffType[] = [
+export const TARIFFS_WITH_ALL_ROOMS: TariffType[] = [
   'incognito-daily',
   'incognito-12h',
   'incognito-work',
