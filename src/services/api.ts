@@ -383,17 +383,37 @@ export async function submitGiftPurchase(
 
 export type { BookingDetailDTO, BookingUpdateServicesPayload } from '../types/booking.types'
 
+export interface PersonalPromoDTO {
+  name: string
+  discountPercentage: number
+  dateFrom: string
+  dateTo: string
+  applicableTariffs: number[] | null
+  isActive: boolean
+  assignedContact: string | null
+}
+
+export interface MyBookingsResponse {
+  bookings: import('../types/booking.types').BookingDetailDTO[]
+  personalPromocodes: PersonalPromoDTO[]
+}
+
 /**
  * Search all bookings for a user by their contact (Telegram handle or phone).
  */
 export async function searchMyBookings(
   contact: string,
-): Promise<import('../types/booking.types').BookingDetailDTO[]> {
-  const result = await apiGet<import('../types/booking.types').BookingDetailDTO[]>(
+): Promise<MyBookingsResponse> {
+  // An API without personal promo codes returns a plain list of bookings:
+  // accept it too, so the site and the API can be released in any order.
+  const response = await apiGet<MyBookingsResponse | MyBookingsResponse['bookings']>(
     '/api/bookings/my',
     { contact },
   )
-  logger.info('my_bookings_loaded', { contact, count: result.length })
+  const result = Array.isArray(response)
+    ? { bookings: response, personalPromocodes: [] }
+    : response
+  logger.info('my_bookings_loaded', { contact, count: result.bookings.length })
   return result
 }
 
