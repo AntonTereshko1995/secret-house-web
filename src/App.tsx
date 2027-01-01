@@ -16,6 +16,7 @@ import AdminPromocodesPage from './pages/AdminPromocodesPage'
 import AdminStatisticsPage from './pages/AdminStatisticsPage'
 import AdminPricingPage from './pages/AdminPricingPage'
 import AdminReviewsPage from './pages/AdminReviewsPage'
+import AdminGiftsPage from './pages/AdminGiftsPage'
 import { PricingProvider } from './context/PricingContext'
 import FullGallery from './components/FullGallery'
 import LoadingOverlay from './components/LoadingOverlay/LoadingOverlay'
@@ -74,6 +75,7 @@ function App() {
           <Route path="/admin/statistics" element={<AdminStatisticsPage />} />
           <Route path="/admin/prices" element={<AdminPricingPage />} />
           <Route path="/admin/reviews" element={<AdminReviewsPage />} />
+          <Route path="/admin/gifts" element={<AdminGiftsPage />} />
         </Routes>
       </div>
 
