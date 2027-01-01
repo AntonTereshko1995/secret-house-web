@@ -8,6 +8,8 @@ declare global {
         zoom: number;
         controls?: string[];
       }) => {
+        destroy: () => void;
+        behaviors: { disable: (name: string) => void };
         geoObjects: {
           add: (placemark: any) => void;
         };

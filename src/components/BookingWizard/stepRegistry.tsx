@@ -1,14 +1,11 @@
 import type { StepConfig } from '../../types/booking.types'
+import { getAvailableExtras } from '../../utils/extras'
 import Step1Tariff from './steps/Step1Tariff'
 import Step2Guests from './steps/Step2Guests'
 import Step3CheckIn from './steps/Step3CheckIn'
 import Step4CheckOut from './steps/Step4CheckOut'
-import Step5Photoshoot from './steps/Step5Photoshoot'
-import Step6Sauna from './steps/Step6Sauna'
-import StepBathTub from './steps/StepBathTub'
 import Step7Bedroom from './steps/Step7Bedroom'
-import Step8ExtraBedroom from './steps/Step8ExtraBedroom'
-import Step9SecretRoom from './steps/Step9SecretRoom'
+import StepExtras from './steps/StepExtras'
 import Step5Comment from './steps/Step5Comment'
 import Step6Promocode from './steps/Step6Promocode'
 import Step7Wine from './steps/Step7Wine'
@@ -59,20 +56,6 @@ export const STEP_REGISTRY: StepConfig[] = [
     requiredFields: ['guestCount']
   },
   {
-    id: 'photoshoot',
-    type: 'photoshoot',
-    component: Step5Photoshoot,
-    title: 'Фотосессия',
-    shortTitle: 'Фото',
-    shouldShow: (data) => {
-      const tariff = data.tariff
-      // Show for incognito-daily, daily-couple, daily-3plus
-      return tariff === 'incognito-daily' ||
-             tariff === 'daily-couple' ||
-             tariff === 'daily-3plus'
-    }
-  },
-  {
     id: 'wine',
     type: 'wine',
     component: Step7Wine,
@@ -99,34 +82,6 @@ export const STEP_REGISTRY: StepConfig[] = [
     }
   },
   {
-    id: 'sauna',
-    type: 'sauna',
-    component: Step6Sauna,
-    title: 'Сауна',
-    shortTitle: 'Сауна',
-    shouldShow: (data) => {
-      const tariff = data.tariff
-      const supportsSauna = tariff === 'daily-couple' ||
-             tariff === 'daily-3plus' ||
-             tariff === '12h-standard' ||
-             tariff === 'work-standard'
-      // Skip if option is already covered by the gift certificate
-      if (data.giftId && data.giftHasSauna) return false
-      return supportsSauna
-    }
-  },
-  {
-    id: 'bath-tub',
-    type: 'bath-tub',
-    component: StepBathTub,
-    title: 'Банный чан',
-    shortTitle: 'Чан',
-    shouldShow: (data) => {
-      if (data.giftId && data.giftHasBathTub) return false
-      return !!data.tariff && data.tariff !== 'gift-certificate'
-    }
-  },
-  {
     id: 'bedroom',
     type: 'bedroom',
     component: Step7Bedroom,
@@ -142,32 +97,12 @@ export const STEP_REGISTRY: StepConfig[] = [
     requiredFields: ['bedroomType']
   },
   {
-    id: 'extra-bedroom',
-    type: 'extra-bedroom',
-    component: Step8ExtraBedroom,
-    title: 'Дополнительная спальня',
-    shortTitle: 'Доп спальня',
-    shouldShow: (data) => {
-      const tariff = data.tariff
-      const supportsExtraBedroom = tariff === '12h-standard' || tariff === 'work-standard'
-      // Skip if option is already covered by the gift certificate
-      if (data.giftId && data.giftHasAdditionalBedroom) return false
-      return supportsExtraBedroom
-    }
-  },
-  {
-    id: 'secret-room',
-    type: 'secret-room',
-    component: Step9SecretRoom,
-    title: 'Секретная комната',
-    shortTitle: 'Секрет',
-    shouldShow: (data) => {
-      const tariff = data.tariff
-      const supportsSecretRoom = tariff === '12h-standard' || tariff === 'work-standard'
-      // Skip if option is already covered by the gift certificate
-      if (data.giftId && data.giftHasSecretRoom) return false
-      return supportsSecretRoom
-    }
+    id: 'extras',
+    type: 'extras',
+    component: StepExtras,
+    title: 'Дополнительные услуги',
+    shortTitle: 'Дополнительно',
+    shouldShow: (data) => getAvailableExtras(data).length > 0
   },
   {
     id: 'comment',

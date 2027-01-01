@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useBookedPeriods } from '../hooks/useBookedPeriods'
 import { getOccupiedRangesForDay, MIN_BOOKING_HOURS, CLEANING_BUFFER_HOURS } from '../utils/booking'
 import type { BookedPeriod } from '../utils/booking'
+import { bookingLink } from '../utils/bookingEntry'
 
 const MONTHS = [
   'Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
@@ -177,9 +178,12 @@ function MonthCalendar({ year, month, periods, today, now, selectedDay, onDayCli
           }
 
           return (
-            <div
+            <button
+              type="button"
               key={date.getTime()}
-              onClick={() => clickable && onDayClick(date)}
+              disabled={!clickable}
+              aria-pressed={isSelected}
+              onClick={() => onDayClick(date)}
               className={[
                 'relative flex flex-col items-center justify-start h-10 rounded-md pt-1',
                 'text-[13px] font-medium select-none transition-colors',
@@ -210,7 +214,7 @@ function MonthCalendar({ year, month, periods, today, now, selectedDay, onDayCli
                   <div className="absolute inset-0 bg-red-600/60" />
                 </div>
               )}
-            </div>
+            </button>
           )
         })}
       </div>
@@ -410,10 +414,12 @@ export default function AvailabilityPage() {
             {/* CTA */}
             <div className="text-center">
               <Link
-                to="/booking"
+                to={bookingLink({ checkInDate: selectedDay && freeIntervals.length > 0 ? selectedDay : undefined })}
                 className="inline-block bg-yellow-600 hover:bg-yellow-500 active:bg-yellow-700 text-black font-bold py-3 px-10 rounded-lg uppercase tracking-widest text-sm transition-colors"
               >
-                Забронировать
+                {selectedDay && freeIntervals.length > 0
+                  ? `Забронировать ${selectedDay.getDate()} ${MONTHS_GENITIVE[selectedDay.getMonth()]}`
+                  : 'Забронировать'}
               </Link>
             </div>
           </>

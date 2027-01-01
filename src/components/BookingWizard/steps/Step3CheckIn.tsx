@@ -166,10 +166,14 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
               <div className="text-amber-400 font-semibold text-sm">
                 {checkInDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
               </div>
-              <div className={`text-base font-bold ${isTimeValid ? 'text-white' : 'text-red-400'}`}>
-                {checkInTime}
-                {!isTimeValid && <span className="text-xs font-normal ml-1">— недоступно</span>}
-              </div>
+              {checkInTime === '' ? (
+                <div className="text-sm text-gray-400">выберите время</div>
+              ) : (
+                <div className={`text-base font-bold ${isTimeValid ? 'text-white' : 'text-red-400'}`}>
+                  {checkInTime}
+                  {!isTimeValid && <span className="text-xs font-normal ml-1">— недоступно</span>}
+                </div>
+              )}
             </div>
           </div>
         )}

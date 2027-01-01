@@ -10,7 +10,7 @@ interface FullGalleryProps {
 
 function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
   const [images, setImages] = useState<GalleryItem[]>([])
-  const [selectedCategory, setSelectedCategory] = useState<RoomCategory | 'all'>('all')
+  const [selectedCategory, setSelectedCategory] = useState<RoomCategory | 'all'>(initialCategory ?? 'all')
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isLightboxOpen, setIsLightboxOpen] = useState(false)
   const [failedImages, setFailedImages] = useState<Set<string>>(new Set())
@@ -33,13 +33,6 @@ function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
       .then(setImages)
       .catch(console.error)
   }, [])
-
-  // Set initial category when gallery opens
-  useEffect(() => {
-    if (isOpen) {
-      setSelectedCategory(initialCategory || 'all')
-    }
-  }, [isOpen, initialCategory])
 
   const handleImageError = useCallback((id: string) => {
     setFailedImages(prev => new Set(prev).add(id))
@@ -164,7 +157,7 @@ function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
                 key={cat.value}
                 onClick={() => setSelectedCategory(cat.value)}
                 className={`
-                  w-full px-1 py-2 text-[8px] sm:w-auto sm:px-4 sm:py-2 sm:text-xs font-bold text-center transition-all duration-300 uppercase tracking-tighter sm:tracking-widest border min-w-0
+                  w-full px-1 py-2 text-[11px] sm:w-auto sm:px-4 sm:py-2 sm:text-xs font-bold text-center transition-all duration-300 uppercase tracking-tighter sm:tracking-widest border min-w-0
                   ${selectedCategory === cat.value
                     ? 'bg-yellow-600 text-black border-yellow-600'
                     : 'bg-transparent text-yellow-600 border-yellow-600/50 hover:bg-yellow-600/10'
@@ -198,7 +191,7 @@ function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
                     onClick={() => openLightbox(index)}
                   >
                     <img
-                      src={image.src}
+                      src={image.thumb}
                       alt={image.alt}
                       loading="lazy"
                       decoding="async"
@@ -240,7 +233,7 @@ function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
           <button
             onClick={closeLightbox}
             className="absolute top-4 right-4 sm:top-8 sm:right-8 p-2 sm:p-4 border border-yellow-600/50 hover:bg-yellow-600/10 transition-all duration-300 z-10"
-            aria-label="Close lightbox"
+            aria-label="Закрыть фото"
           >
             <svg className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -255,7 +248,7 @@ function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
                 setCurrentIndex(prev => prev - 1)
               }}
               className="absolute left-2 sm:left-8 p-2 sm:p-4 border border-yellow-600/50 hover:bg-yellow-600/10 transition-all duration-300 z-10"
-              aria-label="Previous image"
+              aria-label="Предыдущее фото"
             >
               <svg className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
@@ -270,7 +263,7 @@ function FullGallery({ isOpen, onClose, initialCategory }: FullGalleryProps) {
                 setCurrentIndex(prev => prev + 1)
               }}
               className="absolute right-2 sm:right-8 p-2 sm:p-4 border border-yellow-600/50 hover:bg-yellow-600/10 transition-all duration-300 z-10"
-              aria-label="Next image"
+              aria-label="Следующее фото"
             >
               <svg className="w-6 h-6 sm:w-8 sm:h-8 text-yellow-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />

@@ -23,4 +23,13 @@ describe('parseGalleryFiles', () => {
     expect(items[0].alt).toBe('Сауна')
     expect(items[3].alt).toBe('Терраса вид 3')
   })
+
+  it('uses light copies when they are uploaded and the original otherwise', () => {
+    const items = parseGalleryFiles(['sauna__1.jpg', 'sauna__1.sm.webp', 'sauna__1.lg.webp', 'sauna__2.jpg'])
+
+    expect(items.map(({ thumb, src }) => [thumb, src])).toEqual([
+      ['/images/rooms/sauna__1.sm.webp', '/images/rooms/sauna__1.lg.webp'],
+      ['/images/rooms/sauna__2.jpg', '/images/rooms/sauna__2.jpg'],
+    ])
+  })
 })
