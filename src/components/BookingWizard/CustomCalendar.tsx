@@ -80,6 +80,8 @@ interface CustomCalendarProps {
   allowedWeekdays?: number[]
   /** If set, a check-in day is only selectable when at least one of these times is free */
   allowedCheckInTimes?: string[]
+  /** If set, days for which it returns true are not selectable */
+  isDateDisabled?: (date: Date) => boolean
 }
 
 export default function CustomCalendar({
@@ -90,6 +92,7 @@ export default function CustomCalendar({
   checkInDateTime,
   allowedWeekdays,
   allowedCheckInTimes,
+  isDateDisabled,
 }: CustomCalendarProps) {
   const today = useMemo(() => toDateOnly(new Date()), [])
 
@@ -170,6 +173,8 @@ export default function CustomCalendar({
 
           let selectable: boolean
           if (allowedWeekdays && !allowedWeekdays.includes(date.getDay())) {
+            selectable = false
+          } else if (isDateDisabled?.(date)) {
             selectable = false
           } else if (checkInDateTime) {
             if (toDateOnly(date) < toDateOnly(checkInDateTime)) {

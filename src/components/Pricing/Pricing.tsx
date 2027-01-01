@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { usePricingContext } from '../../context/PricingContext'
+import { hasAdvanceBookingRule } from '../../utils/tariffRules'
 import type { TariffConfig, TariffType } from '../../types/booking.types'
 
 type FeatureItem = string | ((config: TariffConfig) => string | null)
@@ -120,13 +121,16 @@ interface TariffCardProps {
 }
 
 function TariffCard({ id, name, duration, features, incognito }: TariffCardProps) {
-  const { tariffConfig } = usePricingContext()
+  const { tariffConfig, isWeekend12hRuleActive } = usePricingContext()
   const config = tariffConfig[id as TariffType]
   const price = config?.price ?? 0
 
   const resolvedFeatures = features
     .map(f => (typeof f === 'function' ? f(config!) : f))
     .filter((f): f is string => f !== null)
+  if (hasAdvanceBookingRule(id, isWeekend12hRuleActive)) {
+    resolvedFeatures.unshift('Пт и сб — только в день заезда')
+  }
 
   return (
     <div className={`

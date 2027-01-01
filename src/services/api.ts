@@ -52,6 +52,7 @@ export interface PricingApiResponse {
   tariffs: EffectiveTariffPriceRecord[]
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
 }
 
 export interface AvailabilityResponse {
@@ -199,7 +200,7 @@ async function apiPost<T>(path: string, body: unknown): Promise<T> {
     const detail = await response.json().catch(() => ({ detail: response.statusText }))
     const message = detail?.detail ?? `API error ${response.status}`
     logger.error('api_error', { method: 'POST', path, status: response.status, detail: message })
-    throw new Error(message)
+    throw new ApiError(response.status, message)
   }
   logger.debug('api_response', { method: 'POST', path, status: response.status })
   return response.json() as Promise<T>
