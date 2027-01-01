@@ -179,7 +179,7 @@ function BookingWizard() {
         // A 400 about the promo code must show the backend text and let the
         // user remove the code instead of a generic failure message.
         if (/промокод|именной|использован/i.test(message)) {
-          updateFormData({ promocode: undefined, promocodeDiscount: 0, promocodeValid: false })
+          updateFormData({ promocode: undefined, promocodeDiscount: 0, promocodeValid: false, promocodeId: undefined })
           alert(message)
           const promoIndex = visibleSteps.findIndex(s => s.id === 'promocode')
           if (promoIndex >= 0) {

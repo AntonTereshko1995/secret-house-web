@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   getAdminToken,
@@ -174,15 +174,24 @@ export default function AdminReviewsPage() {
     if (!getAdminToken()) navigate('/admin')
   }, [navigate])
 
-  const loadReviews = useCallback(async (pageOverride?: number) => {
+  // Only the latest request may update the list: answers can arrive out of order.
+  const latestRequest = useRef(0)
+
+  const loadReviews = useCallback(async () => {
+    const request = ++latestRequest.current
     setLoading(true)
     setListError(null)
-    const currentPage = pageOverride ?? page
     try {
-      const result = await adminGetReviews(filter, currentPage, PAGE_SIZE)
+      const result = await adminGetReviews(filter, page, PAGE_SIZE)
+      if (request !== latestRequest.current) return
+      if (result.items.length === 0 && page > 1) {
+        setPage(page - 1)
+        return
+      }
       setReviews(result.items)
       setTotal(result.total)
     } catch (err) {
+      if (request !== latestRequest.current) return
       if (err instanceof Error && err.message === 'UNAUTHORIZED') {
         handleUnauthorized()
       } else {
@@ -191,11 +200,9 @@ export default function AdminReviewsPage() {
         setListError(message)
       }
     } finally {
-      setLoading(false)
+      if (request === latestRequest.current) setLoading(false)
     }
   }, [filter, page, handleUnauthorized])
-
-  useEffect(() => { setPage(1) }, [filter])
 
   useEffect(() => { loadReviews() }, [loadReviews])
 
@@ -242,7 +249,7 @@ export default function AdminReviewsPage() {
           {FILTER_TABS.map(tab => (
             <button
               key={tab.id}
-              onClick={() => setFilter(tab.id)}
+              onClick={() => { setFilter(tab.id); setPage(1) }}
               className={[
                 'text-xs px-3 py-1.5 rounded-lg border transition-all whitespace-nowrap',
                 filter === tab.id
@@ -298,7 +305,7 @@ export default function AdminReviewsPage() {
             {total > PAGE_SIZE && (
               <div className="flex items-center justify-center gap-3 mt-6">
                 <button
-                  onClick={() => { const p = page - 1; setPage(p); loadReviews(p) }}
+                  onClick={() => setPage(page - 1)}
                   disabled={page === 1}
                   className="px-4 py-2 rounded-lg border border-zinc-700 text-zinc-400 hover:text-white
                     hover:border-zinc-500 disabled:opacity-30 disabled:cursor-not-allowed text-sm transition-all">
@@ -306,7 +313,7 @@ export default function AdminReviewsPage() {
                 </button>
                 <span className="text-zinc-500 text-sm">{page} / {totalPages}</span>
                 <button
-                  onClick={() => { const p = page + 1; setPage(p); loadReviews(p) }}
+                  onClick={() => setPage(page + 1)}
                   disabled={page >= totalPages}
                   className="px-4 py-2 rounded-lg border border-zinc-700 text-zinc-400 hover:text-white
                     hover:border-zinc-500 disabled:opacity-30 disabled:cursor-not-allowed text-sm transition-all">

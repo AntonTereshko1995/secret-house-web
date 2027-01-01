@@ -18,6 +18,7 @@ import {
   reviewPageState,
   countAnsweredQuestions,
   unansweredQuestionKeys,
+  MAX_ANSWER_LENGTH,
   type RatingKey,
   type TextKey,
   type QuestionKey,
@@ -397,6 +398,7 @@ export default function ReviewPage() {
                       value={texts[q.key] ?? ''}
                       onChange={e => setText(q.key, e.target.value)}
                       rows={3}
+                      maxLength={MAX_ANSWER_LENGTH}
                       className={[
                         'w-full bg-black/60 border rounded-lg py-2.5 px-3 text-white text-sm',
                         'focus:outline-none focus:border-amber-500/60 resize-y',

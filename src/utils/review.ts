@@ -76,6 +76,9 @@ export type QuestionKey = RatingKey | TextKey
 /** 6 rating questions + 3 text questions. */
 export const TOTAL_QUESTION_COUNT = RATING_QUESTION_KEYS.length + TEXT_QUESTION_KEYS.length
 
+/** The API refuses longer answers (same limit as in the bot). */
+export const MAX_ANSWER_LENGTH = 1000
+
 export type ReviewPageState = 'form' | 'alreadyReviewed' | 'windowClosed' | 'unavailable'
 
 type ReviewPageStateFields = Pick<

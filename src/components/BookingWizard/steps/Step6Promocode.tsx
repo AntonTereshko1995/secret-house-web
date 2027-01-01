@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { validatePromocode, calculateTotalPrice } from '../../../utils/booking'
 import { logger } from '../../../services/logger'
 import type { BookingFormData } from '../../../types/booking.types'
+import { promoFormFields, restorePromoValidation, type PromoValidation } from '../../../utils/promocodeStep'
 
 interface StepProps {
   formData: Partial<BookingFormData>
@@ -13,19 +14,9 @@ interface StepProps {
 function Step6Promocode({ formData, updateFormData, nextStep, prevStep }: StepProps) {
   const [promocode, setPromocode] = useState(formData.promocode || '')
   const [isValidating, setIsValidating] = useState(false)
-  const [validationResult, setValidationResult] = useState<{
-    valid: boolean
-    discount: number
-    discountPercentage: number
-    message: string
-    promocodeId?: number
-    isPersonal?: boolean
-  } | null>(formData.promocode && formData.promocodeValid !== undefined ? {
-    valid: formData.promocodeValid,
-    discount: formData.promocodeDiscount || 0,
-    discountPercentage: 0,
-    message: formData.promocodeValid ? `Скидка ${formData.promocodeDiscount} BYN` : 'Промокод недействителен'
-  } : null)
+  const [validationResult, setValidationResult] = useState<PromoValidation | null>(
+    () => restorePromoValidation(formData),
+  )
 
   // Current total before discount (all add-ons already selected by this step)
   const currentTotal = useMemo(() => {
@@ -71,12 +62,7 @@ function Step6Promocode({ formData, updateFormData, nextStep, prevStep }: StepPr
   }
 
   const handleNext = () => {
-    updateFormData({
-      promocode: promocode.trim() || undefined,
-      promocodeDiscount: validationResult?.valid ? validationResult.discount : 0,
-      promocodeValid: validationResult?.valid || false,
-      promocodeId: validationResult?.valid ? validationResult.promocodeId : undefined
-    })
+    updateFormData(promoFormFields(promocode, validationResult))
     nextStep()
   }
 
