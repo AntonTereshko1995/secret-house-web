@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getTelegramLink } from '../../utils/telegram'
 import { logger } from '../../services/logger'
+import HeroPhotos from './HeroPhotos'
 import { usePricingContext } from '../../context/PricingContext'
 
 function Hero() {
@@ -9,18 +10,7 @@ function Hero() {
 
   return (
     <section id="top" className="relative flex items-end min-h-[92svh] overflow-hidden bg-black">
-      {/* nginx serves hero-mobile.* / hero-desktop.* from /data when uploaded, otherwise the bundled
-          files. Any photo may be there, so the alt text stays general. Preloaded in prerender.tsx. */}
-      <picture>
-        <source media="(min-width: 768px)" srcSet="/images/hero/hero-desktop.webp" />
-        <img
-          src="/images/hero/hero-mobile.webp"
-          alt="Интерьер Secret House"
-          fetchPriority="high"
-          className="absolute inset-0 w-full h-full object-cover"
-        />
-      </picture>
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/45 to-transparent" />
+      <HeroPhotos />
 
       <div className="relative w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-12 sm:pb-20">
         <h1 className="font-display text-stone-50 text-[2.75rem] sm:text-7xl lg:text-8xl leading-[0.95] max-w-4xl text-balance">
