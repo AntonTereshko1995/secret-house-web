@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /api/
 Disallow: /booking/success
+Disallow: /admin
+Disallow: /my-bookings
 
 Sitemap: https://secrethouse.by/sitemap.xml

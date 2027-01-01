@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import '@fontsource/cormorant/cyrillic-500.css'
+import '@fontsource/cormorant/latin-500.css'
 import './index.css'
 import App from './App.tsx'
 import { logger } from './services/logger'
@@ -19,7 +21,7 @@ window.addEventListener('error', (event) => {
     lineno: event.lineno,
     colno: event.colno,
     stack: event.error?.stack,
-    page_url: window.location.href,
+    page_url: window.location.origin + window.location.pathname,
   })
 })
 
@@ -29,8 +31,21 @@ window.addEventListener('unhandledrejection', (event) => {
     error_message: err instanceof Error ? err.message : String(err),
     error_name: err instanceof Error ? err.name : typeof err,
     stack: err instanceof Error ? err.stack : undefined,
-    page_url: window.location.href,
+    page_url: window.location.origin + window.location.pathname,
   })
+})
+
+// After a release an open tab may ask for a chunk that no longer exists: load the new version once
+window.addEventListener('vite:preloadError', (event) => {
+  const RELOAD_KEY = 'chunk-reload-at'
+  try {
+    if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) ?? 0) < 60_000) return
+    sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+  } catch {
+    return // without storage a reload could loop
+  }
+  event.preventDefault()
+  window.location.reload()
 })
 
 // Flush logs before the tab closes
@@ -39,7 +54,7 @@ window.addEventListener('beforeunload', () => {
 })
 
 logger.info('app_start', {
-  url: window.location.href,
+  url: window.location.origin + window.location.pathname,
   api_url: getEnv('VITE_API_URL'),
 })
 

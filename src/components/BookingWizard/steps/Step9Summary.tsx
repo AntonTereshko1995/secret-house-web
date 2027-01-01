@@ -61,9 +61,6 @@ function Step9Summary({ formData, updateFormData, nextStep, prevStep }: StepProp
       totalPrice: pricing.totalPrice,
       prepayment,
       tariff: formData.tariff,
-      contactType: formData.contactType,
-      telegram: formData.telegram,
-      phone: formData.phone,
     })
     updateFormData({ ...pricing })
     nextStep()

@@ -24,11 +24,7 @@ function GiftStepContact({ giftData, updateGiftData, nextStep, prevStep }: GiftS
       }
       updateGiftData({ contactType, phone, telegram: undefined })
     }
-    logger.info('gift_select', {
-      step: 'contact',
-      contactType,
-      contact: contactType === 'telegram' ? `@${telegram.replace('@', '')}` : phone,
-    })
+    logger.info('gift_select', { step: 'contact', contactType })
     nextStep()
   }
 

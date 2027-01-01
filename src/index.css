@@ -1,10 +1,32 @@
 @import "tailwindcss";
 
+@theme {
+  --font-display: "Cormorant", Georgia, "Times New Roman", serif;
+}
+
 /* Custom base styles */
 @layer base {
   html {
     max-width: 100%;
     background-color: #000;
+    scroll-behavior: smooth;
+  }
+
+  :focus-visible {
+    outline: 2px solid #fbbf24;
+    outline-offset: 3px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 
   body {
@@ -44,6 +66,11 @@
 
   .shadow-luxury-hover {
     box-shadow: 0 30px 80px rgba(212, 175, 55, 0.25);
+  }
+
+  /* Cormorant draws old-style digits by default: prices need even ones */
+  .font-display {
+    font-variant-numeric: lining-nums;
   }
 
   /* Hide scrollbar but keep functionality */

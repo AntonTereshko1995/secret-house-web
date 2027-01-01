@@ -32,11 +32,7 @@ function Step10Contact({ formData, updateFormData, prevStep, nextStep }: StepPro
       }
       updateFormData({ contactType, phone, telegram: undefined })
     }
-    logger.info('booking_select', {
-      step: 'contact',
-      contactType,
-      contact: contactType === 'telegram' ? `@${telegram.replace('@', '')}` : phone,
-    })
+    logger.info('booking_select', { step: 'contact', contactType })
     nextStep()
   }
 

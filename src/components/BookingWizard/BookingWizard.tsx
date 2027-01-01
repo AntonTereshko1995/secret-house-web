@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useLocation, useNavigate, Link } from 'react-router-dom'
 import StepIndicator from './StepIndicator'
 import { STEP_REGISTRY } from './stepRegistry'
 import { useConditionalNavigation, cleanIncompatibleData } from './navigationLogic'
-import { clearFormFromLocalStorage, submitBookingForm } from '../../utils/booking'
+import { clearFormFromLocalStorage, saveFormToLocalStorage, submitBookingForm } from '../../utils/booking'
+import { clearDraftStep, resolveWizardStart, saveDraftStep } from '../../utils/bookingDraft'
 import { ApiError, uploadReceipt } from '../../services/api'
 import { useBookedPeriods } from '../../hooks/useBookedPeriods'
 import { logger } from '../../services/logger'
@@ -11,8 +12,30 @@ import { usePricingContext } from '../../context/PricingContext'
 import { useLoading } from '../../context/LoadingContext'
 import type { BookingFormData } from '../../types/booking.types'
 
+const DEFAULT_FORM_DATA: Partial<BookingFormData> = {
+  guestCount: 2,
+  guestPrice: 0,
+  wineSelection: [],
+  needsTransfer: false,
+  contactType: 'telegram',
+  termsAccepted: false,
+  transferPrice: 0,
+  winePrice: 0,
+  basePrice: 0,
+  totalPrice: 0,
+  durationHours: 0,
+}
+
+/** Forgets the saved answers once the booking is finished or the guest leaves on purpose. */
+function clearDraft() {
+  clearFormFromLocalStorage()
+  clearDraftStep()
+}
+
 function BookingWizard() {
   const navigate = useNavigate()
+  const { search } = useLocation()
+  const [start] = useState(() => resolveWizardStart(DEFAULT_FORM_DATA, search))
 
   // Fetch booked periods once for the whole wizard session
   const { periods: bookedPeriods, loading: periodsLoading, error: periodsError } = useBookedPeriods()
@@ -20,22 +43,23 @@ function BookingWizard() {
   const { refresh: refreshPricing } = usePricingContext()
 
   // STATE: Current step ID (not number!)
-  const [currentStepId, setCurrentStepId] = useState('tariff')
+  const [currentStepId, setCurrentStepId] = useState(start.stepId)
 
   // STATE: Form data
-  const [formData, setFormData] = useState<Partial<BookingFormData>>({
-    guestCount: 2,
-    guestPrice: 0,
-    wineSelection: [],
-    needsTransfer: false,
-    contactType: 'telegram',
-    termsAccepted: false,
-    transferPrice: 0,
-    winePrice: 0,
-    basePrice: 0,
-    totalPrice: 0,
-    durationHours: 0
-  })
+  const [formData, setFormData] = useState<Partial<BookingFormData>>(start.formData)
+
+  // The link was applied to the answers above; drop it so a reload continues the draft
+  useEffect(() => {
+    if (search) navigate('/booking', { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Keep the answers for this tab, so a reload does not lose them
+  const isFinishedRef = useRef(false)
+  useEffect(() => {
+    if (isFinishedRef.current) return
+    saveFormToLocalStorage(formData)
+    saveDraftStep(currentStepId)
+  }, [formData, currentStepId])
 
   // NAVIGATION: Get visible steps and navigation helpers
   const {
@@ -155,7 +179,8 @@ function BookingWizard() {
           window.scrollTo({ top: 0, behavior: 'smooth' })
         } else {
           // Gift fully covers the booking — no receipt step, go straight to success
-          clearFormFromLocalStorage()
+          isFinishedRef.current = true
+          clearDraft()
           logger.info('booking_flow_complete', {
             bookingId,
             tariff: data.tariff,
@@ -242,7 +267,8 @@ function BookingWizard() {
         logger.info('booking_receipt_upload_complete', { bookingId })
       }
 
-      clearFormFromLocalStorage()
+      isFinishedRef.current = true
+      clearDraft()
       logger.info('booking_flow_complete', {
         bookingId,
         tariff: finalData.tariff,
@@ -342,6 +368,8 @@ function BookingWizard() {
             onClick={() => {
               if (confirm('Вы уверены, что хотите выйти?')) {
                 logger.info('booking_wizard_exit', { stepId: currentStepId, tariff: formData.tariff })
+                isFinishedRef.current = true
+                clearDraft()
                 navigate('/')
               }
             }}
