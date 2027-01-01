@@ -2,11 +2,7 @@ import { useState, useMemo } from 'react'
 import CustomCalendar from '../CustomCalendar'
 import TimePicker from '../TimePicker'
 import { getUnavailableCheckInSlots } from '../../../utils/booking'
-import {
-  ADVANCE_BLOCKED_MESSAGE,
-  hasAdvanceBookingRule,
-  isAdvanceBookingBlocked,
-} from '../../../utils/tariffRules'
+import { getCheckInRuleMessage, isCheckInDateBlocked } from '../../../utils/tariffRules'
 import { usePricingContext } from '../../../context/PricingContext'
 import { logger } from '../../../services/logger'
 import type { BookingFormData } from '../../../types/booking.types'
@@ -23,7 +19,8 @@ interface StepProps {
 function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeriods = [] }: StepProps) {
   const { isWeekend12hRuleActive } = usePricingContext()
   const isDateBlocked = (date: Date) =>
-    isAdvanceBookingBlocked(formData.tariff, date, isWeekend12hRuleActive)
+    isCheckInDateBlocked(formData.tariff, date, isWeekend12hRuleActive)
+  const ruleMessage = getCheckInRuleMessage(formData.tariff, isWeekend12hRuleActive)
 
   // The guest may have picked the date first and switched the tariff afterwards
   const [checkInDate, setCheckInDate] = useState<Date | null>(
@@ -98,7 +95,7 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
       return
     }
     if (isDateBlocked(checkInDate)) {
-      alert(ADVANCE_BLOCKED_MESSAGE)
+      alert(ruleMessage)
       return
     }
     if (!checkInTime) {
@@ -129,9 +126,9 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
         Дата и время заезда
       </h2>
 
-      {hasAdvanceBookingRule(formData.tariff, isWeekend12hRuleActive) && (
+      {ruleMessage && (
         <div className="bg-zinc-800/60 border border-zinc-700 px-3 py-2 rounded-lg mb-3 text-xs text-gray-300">
-          {ADVANCE_BLOCKED_MESSAGE}
+          {ruleMessage}
         </div>
       )}
 

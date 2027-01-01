@@ -51,3 +51,42 @@ export function isAdvanceBookingBlocked(
     toDateKey(checkIn) > today
   )
 }
+
+/** These tariffs are available for check-in from Monday to Thursday only. */
+const WORK_TARIFFS: TariffType[] = ['work-standard', 'incognito-work']
+const WORK_WEEKDAYS = [1, 2, 3, 4] // Date.getDay(): 1 = Monday … 4 = Thursday
+
+export const WORK_WEEKDAYS_MESSAGE =
+  'Рабочий тариф доступен только в будние дни: заезд с понедельника по четверг.'
+
+export function isWorkTariff(tariff: string | undefined): boolean {
+  return WORK_TARIFFS.includes(tariff as TariffType)
+}
+
+/** True when a work tariff cannot start on this day of the week. */
+export function isWorkTariffDayBlocked(tariff: string | undefined, checkIn: Date): boolean {
+  return isWorkTariff(tariff) && !WORK_WEEKDAYS.includes(checkIn.getDay())
+}
+
+/** True when a guest may not check in on this day: the calendar shows it in red. */
+export function isCheckInDateBlocked(
+  tariff: string | undefined,
+  checkIn: Date,
+  isWeekend12hRuleActive: boolean,
+  today: string = minskToday(),
+): boolean {
+  return (
+    isWorkTariffDayBlocked(tariff, checkIn) ||
+    isAdvanceBookingBlocked(tariff, checkIn, isWeekend12hRuleActive, today)
+  )
+}
+
+/** Explains the red days next to the check-in calendar, or null if the tariff has no date rule. */
+export function getCheckInRuleMessage(
+  tariff: string | undefined,
+  isWeekend12hRuleActive: boolean,
+): string | null {
+  if (isWorkTariff(tariff)) return WORK_WEEKDAYS_MESSAGE
+  if (hasAdvanceBookingRule(tariff, isWeekend12hRuleActive)) return ADVANCE_BLOCKED_MESSAGE
+  return null
+}
