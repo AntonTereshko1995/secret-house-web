@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { isAdvanceBookingBlocked, minskToday } from './tariffRules'
+import {
+  ADVANCE_BLOCKED_MESSAGE,
+  getCheckInRuleMessage,
+  isAdvanceBookingBlocked,
+  isCheckInDateBlocked,
+  minskToday,
+  WORK_WEEKDAYS_MESSAGE,
+} from './tariffRules'
 
 const THU = '2027-01-07'
 const FRI = '2027-01-08'
@@ -37,5 +44,52 @@ describe('12-hour tariff on Friday and Saturday', () => {
   it('takes today from Minsk, not from the browser', () => {
     expect(minskToday(new Date('2027-01-08T20:59:00Z'))).toBe(FRI)
     expect(minskToday(new Date('2027-01-08T21:00:00Z'))).toBe(SAT)
+  })
+})
+
+describe('work tariffs', () => {
+  const WORK_TARIFFS = ['work-standard', 'incognito-work']
+
+  it('cannot start from Friday to Sunday, even on the same day', () => {
+    for (const tariff of WORK_TARIFFS) {
+      for (const d of [8, 9, 10]) {
+        expect(isCheckInDateBlocked(tariff, day(d), true, THU)).toBe(true)
+      }
+      expect(isCheckInDateBlocked(tariff, day(8), true, FRI)).toBe(true)
+    }
+  })
+
+  it('can start from Monday to Thursday', () => {
+    for (const tariff of WORK_TARIFFS) {
+      for (const d of [11, 12, 13, 14]) {
+        expect(isCheckInDateBlocked(tariff, day(d), true, THU)).toBe(false)
+      }
+    }
+  })
+
+  it('does not depend on the 12-hour rule switch', () => {
+    expect(isCheckInDateBlocked('work-standard', day(9), false, THU)).toBe(true)
+  })
+})
+
+describe('check-in calendar', () => {
+  it('still applies the 12-hour rule', () => {
+    expect(isCheckInDateBlocked('12h-standard', day(9), true, THU)).toBe(true)
+    expect(isCheckInDateBlocked('12h-standard', day(9), true, SAT)).toBe(false)
+    expect(isCheckInDateBlocked('12h-standard', day(9), false, THU)).toBe(false)
+  })
+
+  it('leaves tariffs without a date rule alone', () => {
+    for (const tariff of ['daily-couple', 'incognito-12h', undefined]) {
+      expect(isCheckInDateBlocked(tariff, day(9), true, THU)).toBe(false)
+      expect(getCheckInRuleMessage(tariff, true)).toBeNull()
+    }
+  })
+
+  it('explains the rule of the chosen tariff', () => {
+    expect(getCheckInRuleMessage('work-standard', false)).toBe(WORK_WEEKDAYS_MESSAGE)
+    expect(getCheckInRuleMessage('incognito-work', true)).toBe(WORK_WEEKDAYS_MESSAGE)
+    expect(getCheckInRuleMessage('12h-standard', true)).toBe(ADVANCE_BLOCKED_MESSAGE)
+    expect(getCheckInRuleMessage('12h-standard', false)).toBeNull()
   })
 })

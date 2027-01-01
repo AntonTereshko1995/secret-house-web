@@ -8,11 +8,7 @@ import {
   calculateDuration,
   calculatePriceWithServices,
 } from '../utils/booking'
-import {
-  ADVANCE_BLOCKED_MESSAGE,
-  hasAdvanceBookingRule,
-  isAdvanceBookingBlocked,
-} from '../utils/tariffRules'
+import { getCheckInRuleMessage, isCheckInDateBlocked } from '../utils/tariffRules'
 import { usePricingContext } from '../context/PricingContext'
 import type { TariffType } from '../types/booking.types'
 
@@ -49,7 +45,10 @@ function formatDateLong(d: Date): string {
 export default function RescheduleView({ booking, tariffName, isAdmin = false, onReschedule, onBack }: Props) {
   const { periods } = useRescheduleBookedPeriods(booking.bookingId, isAdmin)
   const { isWeekend12hRuleActive } = usePricingContext()
-  const isGuestRuleActive = !isAdmin && isWeekend12hRuleActive
+  // Admins may override the tariff date rules
+  const ruleMessage = isAdmin ? null : getCheckInRuleMessage(booking.tariff, isWeekend12hRuleActive)
+  const isDateBlocked = (date: Date) =>
+    !isAdmin && isCheckInDateBlocked(booking.tariff, date, isWeekend12hRuleActive)
 
   const today = useMemo(() => { const d = new Date(); d.setHours(0, 0, 0, 0); return d }, [])
 
@@ -168,9 +167,7 @@ export default function RescheduleView({ booking, tariffName, isAdmin = false, o
 
           {phase === 'checkIn' ? (
             <>
-              {hasAdvanceBookingRule(booking.tariff, isGuestRuleActive) && (
-                <p className="text-zinc-400 text-xs">{ADVANCE_BLOCKED_MESSAGE}</p>
-              )}
+              {ruleMessage && <p className="text-zinc-400 text-xs">{ruleMessage}</p>}
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
                 <div className="flex-1 min-w-0">
                   <CustomCalendar
@@ -178,7 +175,7 @@ export default function RescheduleView({ booking, tariffName, isAdmin = false, o
                     onDateSelect={handleCheckInDateSelect}
                     bookedPeriods={periods}
                     minDate={isAdmin ? undefined : today}
-                    isDateDisabled={date => isAdvanceBookingBlocked(booking.tariff, date, isGuestRuleActive)}
+                    isDateDisabled={isDateBlocked}
                   />
                 </div>
                 {checkInDate && (
