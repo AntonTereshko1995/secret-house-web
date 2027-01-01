@@ -225,7 +225,7 @@ function PromoFormPanel({ form, isEditing, loading, error, onChange, onSave, onC
               focus:outline-none focus:border-amber-500/60 placeholder-zinc-600"
           />
           <p className="text-zinc-600 text-xs mt-1">
-            Промокод покажется только этому гостю в «Мои бронирования». Оставьте пустым для публичного.
+            Промокод покажется только этому гостю в «Мои бронирования», но применить его сможет любой, кто знает код. Оставьте пустым для публичного.
           </p>
         </div>
 

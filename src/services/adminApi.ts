@@ -70,6 +70,13 @@ export interface AdminUpdateServicesPayload {
 // Base fetcher
 // ---------------------------------------------------------------------------
 
+/** Text of an API error: a plain `detail`, or the messages of a 422 field list. */
+export function errorMessage(body: unknown): string | undefined {
+  const detail = (body as { detail?: string | { msg: string }[] } | null)?.detail
+  if (!Array.isArray(detail)) return detail
+  return detail.map(item => item.msg.replace(/^Value error, /, '')).join('; ')
+}
+
 async function adminFetch<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {
     'X-Admin-Token': getAdminToken(),
@@ -88,7 +95,7 @@ async function adminFetch<T>(method: string, path: string, body?: unknown): Prom
   }
   if (!response.ok) {
     const detail = await response.json().catch(() => ({ detail: response.statusText }))
-    throw new Error((detail as { detail?: string })?.detail ?? `API error ${response.status}`)
+    throw new Error(errorMessage(detail) ?? `API error ${response.status}`)
   }
   return response.json() as Promise<T>
 }

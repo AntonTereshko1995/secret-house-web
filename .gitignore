@@ -54,4 +54,3 @@ ssl/
 *.njsproj
 *.sln
 *.sw?
-dist/
