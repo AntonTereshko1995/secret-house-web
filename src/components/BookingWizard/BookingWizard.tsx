@@ -4,9 +4,10 @@ import StepIndicator from './StepIndicator'
 import { STEP_REGISTRY } from './stepRegistry'
 import { useConditionalNavigation, cleanIncompatibleData } from './navigationLogic'
 import { clearFormFromLocalStorage, submitBookingForm } from '../../utils/booking'
-import { uploadReceipt } from '../../services/api'
+import { ApiError, uploadReceipt } from '../../services/api'
 import { useBookedPeriods } from '../../hooks/useBookedPeriods'
 import { logger } from '../../services/logger'
+import { usePricingContext } from '../../context/PricingContext'
 import { useLoading } from '../../context/LoadingContext'
 import type { BookingFormData } from '../../types/booking.types'
 
@@ -16,6 +17,7 @@ function BookingWizard() {
   // Fetch booked periods once for the whole wizard session
   const { periods: bookedPeriods, loading: periodsLoading, error: periodsError } = useBookedPeriods()
   const { setLoading } = useLoading()
+  const { refresh: refreshPricing } = usePricingContext()
 
   // STATE: Current step ID (not number!)
   const [currentStepId, setCurrentStepId] = useState('tariff')
@@ -185,6 +187,11 @@ function BookingWizard() {
           if (promoIndex >= 0) {
             jumpToStep(promoIndex)
           }
+        } else if (error instanceof ApiError && error.status === 409) {
+          // The dates are taken or not allowed for the tariff: pick another check-in
+          alert(message)
+          refreshPricing() // the admin may have just switched the weekend rule on
+          jumpToStep(visibleSteps.findIndex(s => s.id === 'checkin'))
         } else {
           alert('Не удалось создать бронирование. Пожалуйста, попробуйте ещё раз.')
         }

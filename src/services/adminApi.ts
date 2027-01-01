@@ -380,6 +380,7 @@ export interface AdminPricingApiResponse {
   tariffs: TariffPriceRecord[]
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
 }
 
 export interface TariffPriceUpdatePayload {
@@ -408,6 +409,7 @@ export interface TariffPriceUpdatePayload {
 export interface PricingSettingsPayload {
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
 }
 
 export const adminGetPricing = (): Promise<AdminPricingApiResponse> =>

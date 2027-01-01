@@ -2,6 +2,12 @@ import { useState, useMemo } from 'react'
 import CustomCalendar from '../CustomCalendar'
 import TimePicker from '../TimePicker'
 import { getUnavailableCheckInSlots } from '../../../utils/booking'
+import {
+  ADVANCE_BLOCKED_MESSAGE,
+  hasAdvanceBookingRule,
+  isAdvanceBookingBlocked,
+} from '../../../utils/tariffRules'
+import { usePricingContext } from '../../../context/PricingContext'
 import { logger } from '../../../services/logger'
 import type { BookingFormData } from '../../../types/booking.types'
 import type { BookedPeriod } from '../../../utils/booking'
@@ -15,7 +21,14 @@ interface StepProps {
 }
 
 function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeriods = [] }: StepProps) {
-  const [checkInDate, setCheckInDate] = useState<Date | null>(formData.checkInDate || null)
+  const { isWeekend12hRuleActive } = usePricingContext()
+  const isDateBlocked = (date: Date) =>
+    isAdvanceBookingBlocked(formData.tariff, date, isWeekend12hRuleActive)
+
+  // The guest may have picked the date first and switched the tariff afterwards
+  const [checkInDate, setCheckInDate] = useState<Date | null>(
+    formData.checkInDate && !isDateBlocked(formData.checkInDate) ? formData.checkInDate : null
+  )
   const [checkInTime, setCheckInTime] = useState(formData.checkInTime || '')
 
   const today = useMemo(() => {
@@ -84,6 +97,10 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
       alert('Пожалуйста, выберите дату заезда')
       return
     }
+    if (isDateBlocked(checkInDate)) {
+      alert(ADVANCE_BLOCKED_MESSAGE)
+      return
+    }
     if (!checkInTime) {
       alert('Пожалуйста, выберите время заезда')
       return
@@ -112,6 +129,12 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
         Дата и время заезда
       </h2>
 
+      {hasAdvanceBookingRule(formData.tariff, isWeekend12hRuleActive) && (
+        <div className="bg-zinc-800/60 border border-zinc-700 px-3 py-2 rounded-lg mb-3 text-xs text-gray-300">
+          {ADVANCE_BLOCKED_MESSAGE}
+        </div>
+      )}
+
       <div className="mb-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <div className="flex-1 min-w-0">
@@ -123,6 +146,7 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
               onDateSelect={handleDateSelect}
               bookedPeriods={bookedPeriods}
               minDate={today}
+              isDateDisabled={isDateBlocked}
             />
           </div>
 

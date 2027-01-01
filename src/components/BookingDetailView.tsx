@@ -12,6 +12,8 @@ import {
   getUnavailableCheckInSlots,
   getUnavailableCheckOutSlots,
 } from '../utils/booking'
+import { ADVANCE_BLOCKED_MESSAGE, isAdvanceBookingBlocked } from '../utils/tariffRules'
+import { usePricingContext } from '../context/PricingContext'
 import type { TariffType } from '../types/booking.types'
 import CustomCalendar from './BookingWizard/CustomCalendar'
 import TimePicker from './BookingWizard/TimePicker'
@@ -347,7 +349,8 @@ interface PanelProps {
 
 // ─── Tariff panel ─────────────────────────────────────────────────────────────
 
-function TariffPanel({ booking, onClose, onSuccess, onError, actions }: PanelProps) {
+function TariffPanel({ booking, mode, onClose, onSuccess, onError, actions }: PanelProps) {
+  const { isWeekend12hRuleActive } = usePricingContext()
   const [selectedTariff, setSelectedTariff] = useState<TariffType>(booking.tariff as TariffType)
   const [submitting, setSubmitting] = useState(false)
 
@@ -362,6 +365,11 @@ function TariffPanel({ booking, onClose, onSuccess, onError, actions }: PanelPro
     })
   const basePriceOnly = calculateBasePrice(selectedTariff, durationHours)
   const extrasPrice = newPrice - basePriceOnly
+
+  const isBlocked =
+    mode === 'user' &&
+    selectedTariff !== booking.tariff &&
+    isAdvanceBookingBlocked(selectedTariff, new Date(booking.startDate), isWeekend12hRuleActive)
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
@@ -406,7 +414,9 @@ function TariffPanel({ booking, onClose, onSuccess, onError, actions }: PanelPro
         <PriceBreakdown basePrice={basePriceOnly} extrasPrice={extrasPrice} totalPrice={newPrice} />
       )}
 
-      <SaveCancelRow submitting={submitting} disabled={selectedTariff === booking.tariff} onCancel={onClose} />
+      {isBlocked && <p className="text-red-400 text-sm">{ADVANCE_BLOCKED_MESSAGE}</p>}
+
+      <SaveCancelRow submitting={submitting} disabled={selectedTariff === booking.tariff || isBlocked} onCancel={onClose} />
     </form>
   )
 }

@@ -156,6 +156,7 @@ function AdminPricingPage() {
   const [settings, setSettings] = useState<PricingSettingsPayload>({
     isSaleActive: false,
     isSaunaBathTubComboActive: false,
+    isWeekend12hRuleActive: true,
   })
 
   const [saving, setSaving] = useState(false)
@@ -181,6 +182,7 @@ function AdminPricingPage() {
       setSettings({
         isSaleActive: data.isSaleActive,
         isSaunaBathTubComboActive: data.isSaunaBathTubComboActive,
+        isWeekend12hRuleActive: data.isWeekend12hRuleActive,
       })
     } catch (e) {
       if (e instanceof Error && e.message === 'UNAUTHORIZED') {
@@ -333,6 +335,26 @@ function AdminPricingPage() {
                 </div>
                 <span className="text-sm text-white">
                   Комбо сауна+чан {settings.isSaunaBathTubComboActive ? '(включено)' : '(выключено)'}
+                </span>
+              </label>
+              <label className="flex items-center gap-3 cursor-pointer select-none mt-3">
+                <div
+                  onClick={() =>
+                    setSettings((s) => ({ ...s, isWeekend12hRuleActive: !s.isWeekend12hRuleActive }))
+                  }
+                  className={`relative w-10 h-6 flex-shrink-0 rounded-full transition-colors cursor-pointer ${
+                    settings.isWeekend12hRuleActive ? 'bg-amber-500' : 'bg-zinc-600'
+                  }`}
+                >
+                  <div
+                    className={`absolute top-1 w-4 h-4 rounded-full bg-white transition-transform ${
+                      settings.isWeekend12hRuleActive ? 'translate-x-5' : 'translate-x-1'
+                    }`}
+                  />
+                </div>
+                <span className="text-sm text-white">
+                  «12 часов» на пт и сб — только в день заезда{' '}
+                  {settings.isWeekend12hRuleActive ? '(включено)' : '(выключено)'}
                 </span>
               </label>
             </div>

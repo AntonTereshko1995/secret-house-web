@@ -14,6 +14,7 @@ interface PricingContextValue {
   tariffConfig: Record<TariffType, TariffConfig>
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
   loading: boolean
   refresh: () => void
 }
@@ -49,6 +50,7 @@ const PricingContext = createContext<PricingContextValue>({
   tariffConfig: TARIFF_CONFIG,
   isSaleActive: false,
   isSaunaBathTubComboActive: false,
+  isWeekend12hRuleActive: true,
   loading: true,
   refresh: () => {},
 })
@@ -57,6 +59,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   const [tariffConfig, setTariffConfig] = useState<Record<TariffType, TariffConfig>>(TARIFF_CONFIG)
   const [isSaleActive, setIsSaleActive] = useState(false)
   const [isSaunaBathTubComboActive, setIsSaunaBathTubComboActive] = useState(false)
+  const [isWeekend12hRuleActive, setIsWeekend12hRuleActive] = useState(true)
   const [loading, setLoading] = useState(true)
 
   const fetchPricing = useCallback(async () => {
@@ -69,6 +72,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
       setTariffConfig(effectiveConfig)
       setIsSaleActive(data.isSaleActive)
       setIsSaunaBathTubComboActive(data.isSaunaBathTubComboActive)
+      setIsWeekend12hRuleActive(data.isWeekend12hRuleActive)
     } catch {
       // Fall back to hardcoded defaults silently — app remains functional
     } finally {
@@ -82,13 +86,14 @@ export function PricingProvider({ children }: { children: ReactNode }) {
 
   return (
     <PricingContext.Provider
-      value={{ tariffConfig, isSaleActive, isSaunaBathTubComboActive, loading, refresh: fetchPricing }}
+      value={{ tariffConfig, isSaleActive, isSaunaBathTubComboActive, isWeekend12hRuleActive, loading, refresh: fetchPricing }}
     >
       {children}
     </PricingContext.Provider>
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function usePricingContext(): PricingContextValue {
   return useContext(PricingContext)
 }
