@@ -9,6 +9,7 @@ import {
   getDatePriceOverride,
   getUnavailableCheckOutSlots,
 } from '../../../utils/booking'
+import { isWorkTariff as isWorkTariffId, isWorkTariffDayBlocked } from '../../../utils/tariffRules'
 import type { BookingFormData } from '../../../types/booking.types'
 import type { BookedPeriod } from '../../../utils/booking'
 
@@ -35,13 +36,13 @@ function applyTime(date: Date, timeStr: string): Date {
  * Returns an error message string, or null if valid.
  */
 function validateWorkTariff(
+  tariff: string | undefined,
   checkInDate: Date,
   checkInTime: string,
   checkOutDate: Date,
   checkOutTime: string,
 ): string | null {
-  const weekday = checkInDate.getDay() // 0=Sun, 1=Mon … 6=Sat
-  if (weekday === 0 || weekday === 5 || weekday === 6) {
+  if (isWorkTariffDayBlocked(tariff, checkInDate)) {
     return 'Рабочий тариф доступен только в будние дни (пн–чт). Пожалуйста, вернитесь и выберите другую дату заезда.'
   }
 
@@ -83,7 +84,7 @@ function validateWorkTariff(
 }
 
 function Step4CheckOut({ formData, updateFormData, nextStep, prevStep, bookedPeriods = [] }: StepProps) {
-  const isWorkTariff = formData.tariff === 'work-standard' || formData.tariff === 'incognito-work'
+  const isWorkTariff = isWorkTariffId(formData.tariff)
 
   const [checkOutDate, setCheckOutDate] = useState<Date | null>(formData.checkOutDate || null)
   const [checkOutTime, setCheckOutTime] = useState(formData.checkOutTime || '')
@@ -142,7 +143,7 @@ function Step4CheckOut({ formData, updateFormData, nextStep, prevStep, bookedPer
   const handleTimeChange = (time: string) => {
     setCheckOutTime(time)
     if (isWorkTariff && checkOutDate && time) {
-      setWorkRuleError(validateWorkTariff(checkInDate, formData.checkInTime!, checkOutDate, time))
+      setWorkRuleError(validateWorkTariff(formData.tariff, checkInDate, formData.checkInTime!, checkOutDate, time))
     } else {
       setWorkRuleError(null)
     }
@@ -166,7 +167,7 @@ function Step4CheckOut({ formData, updateFormData, nextStep, prevStep, bookedPer
       return
     }
     if (isWorkTariff) {
-      const error = validateWorkTariff(checkInDate, formData.checkInTime!, checkOutDate, checkOutTime)
+      const error = validateWorkTariff(formData.tariff, checkInDate, formData.checkInTime!, checkOutDate, checkOutTime)
       if (error) {
         setWorkRuleError(error)
         return

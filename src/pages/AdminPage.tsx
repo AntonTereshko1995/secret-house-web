@@ -33,6 +33,13 @@ function toViewData(b: AdminBookingDTO): BookingViewData {
     canReschedule: canAct,
     canCancel: canAct,
     canPay: false,
+    // Guest-review fields are not part of the admin DTO.
+    canReview: false,
+    reviewDeadline: null,
+    feedbackSubmitted: false,
+    rewardPromoCode: null,
+    rewardPromoStatus: null,
+    rewardPromoValidUntil: null,
   }
 }
 
@@ -292,7 +299,7 @@ export default function AdminPage() {
         </div>
 
         {/* Navigation */}
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 flex flex-wrap gap-2">
           <Link
             to="/admin/promocodes"
             className="text-xs px-3 py-1.5 rounded-lg border border-zinc-700 text-zinc-400
@@ -310,6 +317,18 @@ export default function AdminPage() {
             className="text-xs px-3 py-1.5 rounded-lg border border-zinc-700 text-zinc-400
               hover:border-amber-500/50 hover:text-amber-400 transition-all">
             Цены →
+          </Link>
+          <Link
+            to="/admin/reviews"
+            className="text-xs px-3 py-1.5 rounded-lg border border-zinc-700 text-zinc-400
+              hover:border-amber-500/50 hover:text-amber-400 transition-all">
+            Отзывы →
+          </Link>
+          <Link
+            to="/admin/gifts"
+            className="text-xs px-3 py-1.5 rounded-lg border border-zinc-700 text-zinc-400
+              hover:border-amber-500/50 hover:text-amber-400 transition-all">
+            Сертификаты →
           </Link>
         </div>
 

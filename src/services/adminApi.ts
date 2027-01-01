@@ -6,6 +6,7 @@
 
 import { getEnv } from '../utils/env'
 import type { BookedPeriodDTO } from './api'
+import type { GiftTariffType } from '../types/gift.types'
 
 const getApiBase = () => getEnv('VITE_API_URL').trim()
 
@@ -70,6 +71,13 @@ export interface AdminUpdateServicesPayload {
 // Base fetcher
 // ---------------------------------------------------------------------------
 
+/** Text of an API error: a plain `detail`, or the messages of a 422 field list. */
+export function errorMessage(body: unknown): string | undefined {
+  const detail = (body as { detail?: string | { msg: string }[] } | null)?.detail
+  if (!Array.isArray(detail)) return detail
+  return detail.map(item => item.msg.replace(/^Value error, /, '')).join('; ')
+}
+
 async function adminFetch<T>(method: string, path: string, body?: unknown): Promise<T> {
   const headers: Record<string, string> = {
     'X-Admin-Token': getAdminToken(),
@@ -88,7 +96,7 @@ async function adminFetch<T>(method: string, path: string, body?: unknown): Prom
   }
   if (!response.ok) {
     const detail = await response.json().catch(() => ({ detail: response.statusText }))
-    throw new Error((detail as { detail?: string })?.detail ?? `API error ${response.status}`)
+    throw new Error(errorMessage(detail) ?? `API error ${response.status}`)
   }
   return response.json() as Promise<T>
 }
@@ -222,6 +230,7 @@ export interface AdminPromoDTO {
   applicableTariffs: number[] | null  // null = all tariffs
   isActive: boolean
   createdAt: string
+  assignedContact: string | null
 }
 
 export interface AdminPromoPayload {
@@ -232,6 +241,7 @@ export interface AdminPromoPayload {
   discountPercentage: number
   applicableTariffs: number[] | null
   isActive: boolean
+  assignedContact?: string | null
 }
 
 export const adminGetPromocodes = (status = 'all'): Promise<AdminPromoDTO[]> =>
@@ -371,6 +381,7 @@ export interface AdminPricingApiResponse {
   tariffs: TariffPriceRecord[]
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
 }
 
 export interface TariffPriceUpdatePayload {
@@ -399,6 +410,7 @@ export interface TariffPriceUpdatePayload {
 export interface PricingSettingsPayload {
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
 }
 
 export const adminGetPricing = (): Promise<AdminPricingApiResponse> =>
@@ -422,3 +434,127 @@ export const adminUpdatePricingSettings = (
     '/api/admin/pricing-settings',
     payload,
   )
+
+// ---------------------------------------------------------------------------
+// Guest review moderation
+// ---------------------------------------------------------------------------
+
+export type AdminReviewPublishedFilter = 'all' | 'true' | 'false'
+
+export interface AdminReviewDTO {
+  reviewId: number
+  bookingId: number | null
+  bookingPublicId: string | null
+  contact: string | null
+  submittedAt: string
+  ratingExpectations: number
+  ratingComfort: number
+  ratingCleanliness: number
+  ratingCommunication: number
+  ratingLocation: number
+  ratingRecommendation: number
+  avgRating: number
+  likedMost: string
+  improvement: string
+  publicReview: string
+  rewardPromoCode: string | null
+  rewardPromoStatus: 'active' | 'used' | 'expired' | null
+  isPublished: boolean
+  publishedAt: string | null
+}
+
+export interface AdminReviewsPage {
+  items: AdminReviewDTO[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export const adminGetReviews = (
+  published: AdminReviewPublishedFilter,
+  page = 1,
+  pageSize = 50,
+): Promise<AdminReviewsPage> =>
+  adminFetch<AdminReviewsPage>(
+    'GET',
+    `/api/admin/reviews?published=${published}&page=${page}&page_size=${pageSize}`,
+  )
+
+export const adminSetReviewPublished = (
+  reviewId: number,
+  isPublished: boolean,
+): Promise<AdminReviewDTO> =>
+  adminFetch<AdminReviewDTO>('PATCH', `/api/admin/reviews/${reviewId}`, { isPublished })
+
+// ---------------------------------------------------------------------------
+// Gift certificates
+// ---------------------------------------------------------------------------
+
+export type AdminGiftStatus = 'unpaid' | 'active' | 'used' | 'expired'
+
+export interface AdminGiftServices {
+  hasSauna: boolean
+  hasSecretRoom: boolean
+  hasAdditionalBedroom: boolean
+  hasBathTub: boolean
+}
+
+export interface AdminGiftDTO extends AdminGiftServices {
+  id: number
+  code: string
+  status: AdminGiftStatus
+  buyerContact: string
+  tariff: GiftTariffType
+  price: number
+  dateExpired: string // "YYYY-MM-DD", last valid day
+  bookings: { bookingId: number; startDate: string; isCanceled: boolean }[]
+}
+
+export interface AdminGiftsPage {
+  items: AdminGiftDTO[]
+  total: number
+  page: number
+  pageSize: number
+}
+
+export interface AdminGiftPayload extends AdminGiftServices {
+  buyerContact: string
+  tariff: GiftTariffType
+  price: number
+  dateExpired: string
+}
+
+export interface AdminGiftCreatePayload extends Omit<AdminGiftPayload, 'dateExpired'> {
+  dateExpired: string | null // null = default validity, set by the API
+  isPaid: boolean
+}
+
+export const adminGetGifts = (
+  status: AdminGiftStatus | 'all',
+  search: string,
+  page = 1,
+  pageSize = 50,
+): Promise<AdminGiftsPage> => {
+  const params = new URLSearchParams({
+    status,
+    search, // may contain "+": must be encoded
+    page: String(page),
+    page_size: String(pageSize),
+  })
+  return adminFetch<AdminGiftsPage>('GET', `/api/admin/gifts?${params}`)
+}
+
+export const adminCreateGift = (payload: AdminGiftCreatePayload): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('POST', '/api/admin/gifts', payload)
+
+export const adminUpdateGift = (id: number, payload: AdminGiftPayload): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('PATCH', `/api/admin/gifts/${id}`, payload)
+
+export const adminConfirmGift = (id: number): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('POST', `/api/admin/gifts/${id}/confirm`, {})
+
+export const adminSetGiftUsed = (id: number, isUsed: boolean): Promise<AdminGiftDTO> =>
+  adminFetch<AdminGiftDTO>('POST', `/api/admin/gifts/${id}/used`, { isUsed })
+
+export const adminDeleteGift = (id: number): Promise<{ giftId: number; message: string }> =>
+  adminFetch<{ giftId: number; message: string }>('DELETE', `/api/admin/gifts/${id}`)

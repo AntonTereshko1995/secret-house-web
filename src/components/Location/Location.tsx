@@ -1,100 +1,81 @@
 import { useEffect, useRef } from 'react'
 import { getEnv } from '../../utils/env'
+import { loadYandexMaps } from '../../utils/yandexMaps'
+import { logger } from '../../services/logger'
+import SectionHeading from '../SectionHeading'
+
+const MAP_LINKS = [
+  { href: 'https://yandex.by/maps/-/CHs9n8po', label: 'Яндекс Карты' },
+  { href: 'https://maps.app.goo.gl/XiRGji5EBjxRVbP58', label: 'Google Maps' },
+]
 
 function Location() {
   const lat = getEnv('VITE_LOCATION_LAT')
   const lon = getEnv('VITE_LOCATION_LON')
   const address = getEnv('VITE_LOCATION_ADDRESS')
-
-  const yandexMapsUrl = 'https://yandex.by/maps/-/CHs9n8po'
-  const googleMapsUrl = 'https://maps.app.goo.gl/XiRGji5EBjxRVbP58'
-
   const mapRef = useRef<HTMLDivElement>(null)
 
+  // The map script weighs about 700 KB, so it loads only when the guest scrolls close to it
   useEffect(() => {
-    if (!mapRef.current) return
+    const container = mapRef.current
+    if (!container) return
+    let cancelled = false
+    let map: { destroy: () => void } | undefined
 
-    // Wait for Yandex Maps API to load
-    const initMap = () => {
-      if (typeof window.ymaps === 'undefined') {
-        setTimeout(initMap, 100)
-        return
-      }
-
-      window.ymaps.ready(() => {
-        if (!mapRef.current) return
-
-        const map = new window.ymaps.Map(mapRef.current, {
-          center: [parseFloat(lat), parseFloat(lon)],
+    const showMap = async () => {
+      try {
+        const ymaps = await loadYandexMaps()
+        if (cancelled) return
+        const center: [number, number] = [parseFloat(lat), parseFloat(lon)]
+        const instance = new ymaps.Map(container, {
+          center,
           zoom: 16,
-          controls: ['zoomControl', 'fullscreenControl']
+          controls: ['zoomControl', 'fullscreenControl'],
         })
-
-        // Add a placemark for the house
-        const placemark = new window.ymaps.Placemark(
-          [parseFloat(lat), parseFloat(lon)],
-          {
-            balloonContent: address,
-            hintContent: 'Secret House'
-          },
-          {
-            preset: 'islands#redHomeIcon'
-          }
-        )
-
-        map.geoObjects.add(placemark)
-      })
+        instance.behaviors.disable('scrollZoom')
+        instance.geoObjects.add(new ymaps.Placemark(
+          center,
+          { balloonContent: address, hintContent: 'Secret House' },
+          { preset: 'islands#redHomeIcon' },
+        ))
+        map = instance
+      } catch (error) {
+        logger.warn('map_load_failed', { error_message: error instanceof Error ? error.message : String(error) })
+      }
     }
 
-    initMap()
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      observer.disconnect()
+      void showMap()
+    }, { rootMargin: '300px' })
+    observer.observe(container)
+
+    return () => {
+      cancelled = true
+      observer.disconnect()
+      map?.destroy()
+    }
   }, [lat, lon, address])
 
   return (
-    <section className="py-10 sm:py-14 bg-luxury-gradient relative overflow-hidden">
-      {/* Decorative background elements */}
-      <div className="absolute inset-0 opacity-5">
-        <div className="absolute top-1/4 left-1/3 w-96 h-96 bg-yellow-600 rounded-full blur-3xl"></div>
-      </div>
-
-      <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Section Header */}
-        <div className="text-center mb-8">
-          <div className="w-16 h-px bg-gradient-to-r from-transparent via-yellow-600 to-transparent mx-auto mb-4"></div>
-          <h2 className="text-3xl sm:text-4xl font-bold mb-2">
-            <span className="text-luxury-gold">Расположение</span>
-          </h2>
-          <p className="text-sm sm:text-base text-gray-400 font-light">
-            {address}
-          </p>
+    <section id="location" className="scroll-mt-14 py-16 sm:py-24 bg-zinc-950">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <SectionHeading title="Как добраться" text={address} />
+        <div className="flex flex-wrap gap-3 mb-6">
+          {MAP_LINKS.map(({ href, label }) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center h-12 px-6 border border-amber-500 text-amber-400 hover:bg-amber-500 hover:text-black text-base font-semibold transition-colors"
+            >
+              {label}
+            </a>
+          ))}
         </div>
-
-        {/* Map Links */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-center items-center mb-8">
-          <a
-            href={yandexMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative w-full sm:w-auto bg-transparent text-yellow-600 font-bold py-4 px-10 border-2 border-yellow-600 hover:bg-yellow-600 hover:text-black transition-all duration-500 uppercase tracking-widest text-sm text-center hover:scale-105"
-          >
-            Яндекс Карты
-          </a>
-          <a
-            href={googleMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group relative w-full sm:w-auto bg-transparent text-yellow-600 font-bold py-4 px-10 border-2 border-yellow-600 hover:bg-yellow-600 hover:text-black transition-all duration-500 uppercase tracking-widest text-sm text-center hover:scale-105"
-          >
-            Google Maps
-          </a>
-        </div>
-
-        {/* Yandex Map */}
-        <div className="max-w-5xl mx-auto overflow-hidden shadow-luxury border-2 border-yellow-600/30">
-          <div
-            ref={mapRef}
-            className="w-full h-[300px] sm:h-[400px] lg:h-[600px]"
-          />
-        </div>
+        <div ref={mapRef} className="w-full h-[300px] sm:h-[420px] bg-zinc-900" />
       </div>
     </section>
   )

@@ -1,11 +1,13 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { searchMyBookings } from '../services/api'
+import { searchMyBookings, type PersonalPromoDTO } from '../services/api'
 import { logger } from '../services/logger'
 import type { BookingDetailDTO } from '../types/booking.types'
 import { TARIFF_OPTIONS } from '../utils/booking'
 import { normalizePhone } from '../utils/phone'
 import { getBookingStatusBadge } from '../lib/bookingStatus'
+import { formatDayMonth, getRewardPromoDisplay } from '../utils/review'
+import { bookingDetailUrl } from '../utils/navigation'
 
 type ContactType = 'telegram' | 'phone'
 
@@ -44,6 +46,7 @@ export default function MyBookingsPage() {
     urlContact.startsWith('@') ? urlContact.slice(1) : urlContact,
   )
   const [bookings, setBookings] = useState<BookingDetailDTO[]>([])
+  const [personalPromos, setPersonalPromos] = useState<PersonalPromoDTO[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [searched, setSearched] = useState(false)
@@ -54,13 +57,15 @@ export default function MyBookingsPage() {
     logger.info('my_bookings_search', { contactType: contact.startsWith('@') ? 'telegram' : 'phone' })
     try {
       const result = await searchMyBookings(contact)
-      setBookings(result)
+      setBookings(result.bookings)
+      setPersonalPromos(result.personalPromocodes)
       setSearched(true)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Не удалось загрузить бронирования'
       logger.error('my_bookings_search_error', { error_message: message })
       setError(message)
       setBookings([])
+      setPersonalPromos([])
     } finally {
       setLoading(false)
     }
@@ -201,6 +206,40 @@ export default function MyBookingsPage() {
         {/* Results */}
         {!loading && searched && (
           <>
+            {/* Personal promocodes card */}
+            {personalPromos.length > 0 && (
+              <div className="bg-zinc-900 border border-amber-500/30 rounded-xl p-5 mb-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <span className="text-lg">🎁</span>
+                  <h2 className="text-amber-400 font-semibold text-sm uppercase tracking-widest">
+                    Ваши именные промокоды
+                  </h2>
+                </div>
+                <div className="space-y-3">
+                  {personalPromos.map(promo => (
+                    <div key={promo.name} className="bg-black/40 rounded-lg p-3 border border-zinc-700">
+                      <div className="flex items-center justify-between mb-1">
+                        <span className="text-white font-bold tracking-wider text-sm font-mono">
+                          {promo.name.toUpperCase()}
+                        </span>
+                        <span className="text-amber-400 font-semibold text-sm">
+                          −{promo.discountPercentage}%
+                        </span>
+                      </div>
+                      <p className="text-zinc-500 text-xs">
+                        Действителен:{' '}
+                        {new Date(promo.dateFrom).toLocaleDateString('ru-RU')} –{' '}
+                        {new Date(promo.dateTo).toLocaleDateString('ru-RU')}
+                      </p>
+                      <p className="text-zinc-600 text-xs mt-0.5">
+                        Тарифы: {promo.applicableTariffs ? 'только избранные' : 'все'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {bookings.length === 0 ? (
               <div className="text-center py-12 text-zinc-500">
                 <p className="text-sm">Бронирований по этому контакту не найдено</p>
@@ -212,10 +251,15 @@ export default function MyBookingsPage() {
                 </p>
                 {bookings.map(booking => {
                   const badge = getStatusBadge(booking)
+                  const promo = getRewardPromoDisplay(
+                    booking.rewardPromoStatus,
+                    booking.rewardPromoCode,
+                    booking.rewardPromoValidUntil,
+                  )
                   return (
                     <Link
                       key={booking.bookingId}
-                      to={`/my-bookings/${booking.publicId}`}
+                      to={bookingDetailUrl(booking.publicId, urlContact)}
                       className="block bg-zinc-900 border border-zinc-700 hover:border-zinc-500
                         rounded-xl p-4 transition-all group"
                     >
@@ -240,6 +284,23 @@ export default function MyBookingsPage() {
                           <p className="text-zinc-300 text-xs font-medium">{formatDatetime(booking.endDate)}</p>
                         </div>
                       </div>
+
+                      {booking.canReview && (
+                        <div className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2">
+                          <p className="text-amber-300 text-xs font-medium">
+                            Оставьте отзыв до {formatDayMonth(booking.reviewDeadline)} — скидка 10%
+                          </p>
+                        </div>
+                      )}
+
+                      {promo && (
+                        <div className="mb-3 rounded-lg border border-zinc-700 bg-black/30 px-3 py-2">
+                          <p className="text-amber-300 text-xs font-bold tracking-wider">{promo.label}</p>
+                          {promo.detail && (
+                            <p className="text-zinc-400 text-[11px] mt-0.5">{promo.detail}</p>
+                          )}
+                        </div>
+                      )}
 
                       <div className="flex items-center justify-between">
                         <p className="text-yellow-600 font-bold text-sm">

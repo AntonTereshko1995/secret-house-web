@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react'
 import CustomCalendar from '../CustomCalendar'
 import TimePicker from '../TimePicker'
 import { getUnavailableCheckInSlots } from '../../../utils/booking'
+import { getCheckInRuleMessage, isCheckInDateBlocked } from '../../../utils/tariffRules'
+import { usePricingContext } from '../../../context/PricingContext'
 import { logger } from '../../../services/logger'
 import type { BookingFormData } from '../../../types/booking.types'
 import type { BookedPeriod } from '../../../utils/booking'
@@ -15,7 +17,15 @@ interface StepProps {
 }
 
 function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeriods = [] }: StepProps) {
-  const [checkInDate, setCheckInDate] = useState<Date | null>(formData.checkInDate || null)
+  const { isWeekend12hRuleActive } = usePricingContext()
+  const isDateBlocked = (date: Date) =>
+    isCheckInDateBlocked(formData.tariff, date, isWeekend12hRuleActive)
+  const ruleMessage = getCheckInRuleMessage(formData.tariff, isWeekend12hRuleActive)
+
+  // The guest may have picked the date first and switched the tariff afterwards
+  const [checkInDate, setCheckInDate] = useState<Date | null>(
+    formData.checkInDate && !isDateBlocked(formData.checkInDate) ? formData.checkInDate : null
+  )
   const [checkInTime, setCheckInTime] = useState(formData.checkInTime || '')
 
   const today = useMemo(() => {
@@ -84,6 +94,10 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
       alert('Пожалуйста, выберите дату заезда')
       return
     }
+    if (isDateBlocked(checkInDate)) {
+      alert(ruleMessage)
+      return
+    }
     if (!checkInTime) {
       alert('Пожалуйста, выберите время заезда')
       return
@@ -112,6 +126,12 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
         Дата и время заезда
       </h2>
 
+      {ruleMessage && (
+        <div className="bg-zinc-800/60 border border-zinc-700 px-3 py-2 rounded-lg mb-3 text-xs text-gray-300">
+          {ruleMessage}
+        </div>
+      )}
+
       <div className="mb-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
           <div className="flex-1 min-w-0">
@@ -123,6 +143,7 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
               onDateSelect={handleDateSelect}
               bookedPeriods={bookedPeriods}
               minDate={today}
+              isDateDisabled={isDateBlocked}
             />
           </div>
 
@@ -145,10 +166,14 @@ function Step3CheckIn({ formData, updateFormData, nextStep, prevStep, bookedPeri
               <div className="text-amber-400 font-semibold text-sm">
                 {checkInDate.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}
               </div>
-              <div className={`text-base font-bold ${isTimeValid ? 'text-white' : 'text-red-400'}`}>
-                {checkInTime}
-                {!isTimeValid && <span className="text-xs font-normal ml-1">— недоступно</span>}
-              </div>
+              {checkInTime === '' ? (
+                <div className="text-sm text-gray-400">выберите время</div>
+              ) : (
+                <div className={`text-base font-bold ${isTimeValid ? 'text-white' : 'text-red-400'}`}>
+                  {checkInTime}
+                  {!isTimeValid && <span className="text-xs font-normal ml-1">— недоступно</span>}
+                </div>
+              )}
             </div>
           </div>
         )}

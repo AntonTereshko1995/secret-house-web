@@ -52,6 +52,7 @@ export interface PricingApiResponse {
   tariffs: EffectiveTariffPriceRecord[]
   isSaleActive: boolean
   isSaunaBathTubComboActive: boolean
+  isWeekend12hRuleActive: boolean
 }
 
 export interface AvailabilityResponse {
@@ -64,12 +65,26 @@ export interface PromoValidateResponse {
   discountPercentage: number
   message: string
   promocodeId?: number
+  isPersonal?: boolean
 }
 
 export interface BookingCreateResponse {
   bookingId: number
   publicId: string
   message: string
+}
+
+export interface PublicReviewItem {
+  reviewId: number
+  text: string
+  avgRating: number
+  stayMonth: string
+}
+
+export interface PublicReviewsResponse {
+  items: PublicReviewItem[]
+  total: number
+  averageRating: number
 }
 
 // ---------------------------------------------------------------------------
@@ -118,25 +133,39 @@ export interface BookingCreatePayload {
 // HTTP helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Error thrown by API calls that failed with an HTTP status (non-2xx).
+ * Keeps the status code so callers can tell 403/404/409 apart.
+ */
+export class ApiError extends Error {
+  status: number
+
+  constructor(status: number, message: string) {
+    super(message)
+    this.name = 'ApiError'
+    this.status = status
+  }
+}
+
 async function apiGet<T>(path: string, params?: Record<string, string>): Promise<T> {
   const url = new URL(`${getApiBase()}${path}`, window.location.origin)
   if (params) {
     Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, v))
   }
   const fullUrl = url.toString()
-  logger.debug('api_request', { method: 'GET', path, url: fullUrl, api_base: getApiBase() })
+  logger.debug('api_request', { method: 'GET', path, api_base: getApiBase() })
   let response: Response
   try {
     response = await fetch(fullUrl)
   } catch (networkErr) {
     const errName = networkErr instanceof Error ? networkErr.name : 'UnknownError'
     const errMsg = networkErr instanceof Error ? networkErr.message : String(networkErr)
-    logger.error('api_network_error', { method: 'GET', path, url: fullUrl, api_base: getApiBase(), error_name: errName, error_message: errMsg })
+    logger.error('api_network_error', { method: 'GET', path, api_base: getApiBase(), error_name: errName, error_message: errMsg })
     throw networkErr
   }
   if (!response.ok) {
     const text = await response.text()
-    logger.error('api_error', { method: 'GET', path, url: fullUrl, status: response.status, body: text })
+    logger.error('api_error', { method: 'GET', path, status: response.status, body: text })
     throw new Error(`API error ${response.status}: ${text}`)
   }
   logger.debug('api_response', { method: 'GET', path, status: response.status })
@@ -171,7 +200,7 @@ async function apiPost<T>(path: string, body: unknown): Promise<T> {
     const detail = await response.json().catch(() => ({ detail: response.statusText }))
     const message = detail?.detail ?? `API error ${response.status}`
     logger.error('api_error', { method: 'POST', path, status: response.status, detail: message })
-    throw new Error(message)
+    throw new ApiError(response.status, message)
   }
   logger.debug('api_response', { method: 'POST', path, status: response.status })
   return response.json() as Promise<T>
@@ -225,16 +254,19 @@ export async function validatePromocodeApi(
   code: string,
   bookingDate: string,
   tariff: string,
+  contact?: string,
 ): Promise<PromoValidateResponse> {
   const result = await apiPost<PromoValidateResponse>('/api/promocodes/validate', {
     code,
     bookingDate,
     tariff,
+    ...(contact ? { contact } : {}),
   })
   logger.info('promocode_validated', {
     valid: result.valid,
     discount: result.discount,
     tariff,
+    isPersonal: result.isPersonal,
   })
   return result
 }
@@ -259,6 +291,17 @@ export async function submitBooking(
   })
   const result = await apiPost<BookingCreateResponse>('/api/bookings', payload)
   logger.info('booking_created', { bookingId: result.bookingId })
+  return result
+}
+
+/**
+ * Fetch published guest reviews for the home page (public endpoint, no auth).
+ */
+export async function getPublicReviews(limit = 6): Promise<PublicReviewsResponse> {
+  const result = await apiGet<PublicReviewsResponse>('/api/reviews/public', {
+    limit: String(limit),
+  })
+  logger.info('public_reviews_loaded', { count: result.items.length, total: result.total })
   return result
 }
 
@@ -341,17 +384,37 @@ export async function submitGiftPurchase(
 
 export type { BookingDetailDTO, BookingUpdateServicesPayload } from '../types/booking.types'
 
+export interface PersonalPromoDTO {
+  name: string
+  discountPercentage: number
+  dateFrom: string
+  dateTo: string
+  applicableTariffs: number[] | null
+  isActive: boolean
+  assignedContact: string | null
+}
+
+export interface MyBookingsResponse {
+  bookings: import('../types/booking.types').BookingDetailDTO[]
+  personalPromocodes: PersonalPromoDTO[]
+}
+
 /**
  * Search all bookings for a user by their contact (Telegram handle or phone).
  */
 export async function searchMyBookings(
   contact: string,
-): Promise<import('../types/booking.types').BookingDetailDTO[]> {
-  const result = await apiGet<import('../types/booking.types').BookingDetailDTO[]>(
+): Promise<MyBookingsResponse> {
+  // An API without personal promo codes returns a plain list of bookings:
+  // accept it too, so the site and the API can be released in any order.
+  const response = await apiGet<MyBookingsResponse | MyBookingsResponse['bookings']>(
     '/api/bookings/my',
     { contact },
   )
-  logger.info('my_bookings_loaded', { contact, count: result.length })
+  const result = Array.isArray(response)
+    ? { bookings: response, personalPromocodes: [] }
+    : response
+  logger.info('my_bookings_loaded', { count: result.bookings.length })
   return result
 }
 
@@ -365,6 +428,52 @@ export async function getBookingDetail(
     `/api/bookings/${publicId}`,
   )
   logger.info('booking_detail_loaded', { publicId })
+  return result
+}
+
+export interface ReviewSubmitRequest {
+  bookingPublicId: string
+  ratingExpectations: number
+  ratingComfort: number
+  ratingCleanliness: number
+  ratingCommunication: number
+  ratingLocation: number
+  ratingRecommendation: number
+  likedMost: string
+  improvement: string
+  publicReview: string
+}
+
+export interface ReviewSubmitResponse {
+  ok: boolean
+  reviewId: number
+  rewardPromoCode: string
+  validUntil: string
+}
+
+/**
+ * Submit a guest review for a booking. Throws {@link ApiError} with the
+ * backend status on 403/404/409 so the review page can show a proper message.
+ */
+export async function submitReview(
+  payload: ReviewSubmitRequest,
+): Promise<ReviewSubmitResponse> {
+  logger.info('review_submit', { bookingPublicId: payload.bookingPublicId })
+  const response = await fetch(`${getApiBase()}/api/reviews`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok) {
+    const detail = await response.json().catch(() => ({ detail: response.statusText }))
+    const message = detail?.detail ?? `API error ${response.status}`
+    logger.error('review_submit_error', { status: response.status, detail: message })
+    throw new ApiError(response.status, message)
+  }
+
+  const result = (await response.json()) as ReviewSubmitResponse
+  logger.info('review_submit_success', { reviewId: result.reviewId })
   return result
 }
 

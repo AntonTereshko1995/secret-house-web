@@ -11,9 +11,11 @@
     "images:convert-heic": "node scripts/convert-heic.mjs",
     "images:flatten": "node scripts/flatten-images.mjs",
     "images:optimize": "node scripts/optimize-images.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "images:variants": "node scripts/make-variants.mjs"
   },
   "dependencies": {
+    "@fontsource/cormorant": "^6.0.3",
     "@logtail/browser": "^0.5.6",
     "date-fns": "^4.1.0",
     "react": "^19.2.0",
